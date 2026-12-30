@@ -1,0 +1,52 @@
+local tweenservice = game:GetService("TweenService")
+local lPlayer = game.Players.LocalPlayer
+local MainUIFrame = lPlayer.PlayerGui:WaitForChild("ScreenGui").Frame
+local UIevent = game.ReplicatedStorage.chestEvent
+local actualNumber = lPlayer:WaitForChild("luck")
+
+--I created a NumberValue here so you can't modify your luck so easily
+--It reflects the actual IntValue "luck" that the player has
+local displayLuck = Instance.new("NumberValue")
+displayLuck.Name = "displayLuck"
+displayLuck.Value = actualNumber.Value
+displayLuck.Parent = script
+
+MainUIFrame.TextLabel.Visible = false
+MainUIFrame.Visible = false
+
+displayLuck.Changed:Connect(function(value)
+	MainUIFrame.TextLabel.Text = tostring(math.floor(value))
+end)
+
+local function scalateAnimation(objective, duration)
+	local tweeninfo = TweenInfo.new(
+		duration,
+		Enum.EasingStyle.Linear,
+		Enum.EasingDirection.Out
+	)
+	
+	local tween = tweenservice:Create(displayLuck, tweeninfo, {Value = objective})
+	tween:Play()
+	
+
+	return tween
+	
+end
+
+--Event to connect with the server
+UIevent.OnClientEvent:Connect(function()
+	local startingValue = actualNumber.Value
+	
+	MainUIFrame.TextLabel.Text = tostring(startingValue)
+	MainUIFrame.TextLabel.Visible = true
+	MainUIFrame.Visible = true
+	displayLuck.Value = 1
+
+local up = scalateAnimation(1000, 2)
+up.Completed:Wait()
+
+task.wait(0.7)
+
+local down = scalateAnimation(startingValue, 1)
+down.Completed:Wait()
+end)
