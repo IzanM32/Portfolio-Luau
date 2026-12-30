@@ -1,0 +1,59 @@
+local Players = game:GetService("Players")
+local repSto = game:GetService("ReplicatedStorage")
+local dataSto = game:GetService("DataStoreService")
+local luckStore = dataSto:GetDataStore("LuckData_v1")
+
+local chest = repSto:WaitForChild("Chest")
+local UIevent = repSto.chestEvent
+
+--Creates chests when the player joins, the more players, the more chests there are
+Players.PlayerAdded:Connect(function(player)
+	local luck = math.random(1, 50) / 10
+	local luckInstance = Instance.new("NumberValue")
+	luckInstance.Value = luck
+	luckInstance.Name = "luck"
+	luckInstance.Parent = player
+	
+	local success, savedLuck = pcall(function()
+		return luckStore:GetAsync("Player"..player.UserId)
+	end)
+	
+	if success and savedLuck ~= nil then
+		luckInstance.Value = savedLuck
+	else
+		luckInstance.Value = math.random(1, 50) / 10
+	end
+	
+	local luckfind = player:FindFirstChild("luck")
+	
+end)
+
+local function onWorldCreated()
+	for i = 1, 5 do
+		local cloneChest = chest:Clone()
+		cloneChest.Parent = workspace
+		
+		--Chooses where the chests spawn based on a semi random numbers from -100 to 100
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Parent = cloneChest
+		local rando = math.random(-100, 100)
+		local rando2 = math.random(-100, 100)
+		local toCfr = CFrame.new(rando, 1 ,rando2)
+		cloneChest.CFrame = toCfr
+		
+		--When the proximityPrompt is triggered the chest despawns and a event is fired for the client
+		prompt.Triggered:Connect(function(player)
+			local luckInstance = player:FindFirstChild("luck")
+			if luckInstance then
+				luckInstance.Value += math.random(1, 5) / 10
+			end
+			
+			cloneChest.Transparency = 1
+			cloneChest.CanCollide = false
+			prompt.Enabled = false
+			UIevent:FireClient(player)
+		end)
+	end
+end 
+onWorldCreated()
+
